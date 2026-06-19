@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="fa">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NIKAN POS V4</title>
+
+<style>
+body{
+margin:0;
+font-family:tahoma;
+background:#0c0c10;
+color:white;
+}
+
+header{
+background:#111;
+padding:15px;
+text-align:center;
+color:gold;
+font-weight:bold;
+}
+
+.screen{display:none;padding:15px;}
+.active{display:block;}
+
+button{
+padding:10px;
+border:none;
+border-radius:8px;
+background:gold;
+cursor:pointer;
+font-weight:bold;
+}
+
+.grid{
+display:grid;
+grid-template-columns:repeat(auto-fit,minmax(160px,1fr));
+gap:10px;
+margin-top:10px;
+}
+
+.card{
+background:#1a1a1a;
+padding:10px;
+border-radius:10px;
+border:1px solid #333;
+}
+
+.panel{
+display:flex;
+gap:10px;
+flex-wrap:wrap;
+margin-top:10px;
+}
+
+.box{
+flex:1;
+background:#151515;
+padding:10px;
+border-radius:10px;
+min-width:120px;
+text-align:center;
+}
+
+.small{font-size:12px;color:#aaa;}
+</style>
+</head>
+
+<body>
+
+<!-- LOGIN -->
+<div id="login" class="screen active">
+<h2>انتخاب کاربر</h2>
+<button onclick="login('صاحب')">👑 صاحب باشگاه</button>
+<button onclick="login('کارمند 1')">🧑‍💼 کارمند 1</button>
+<button onclick="login('کارمند 2')">🧑‍💼 کارمند 2</button>
+</div>
+
+<!-- DASHBOARD -->
+<div id="dash" class="screen">
+
+<header>
+NIKAN DASHBOARD V4 - <span id="user"></span>
+</header>
+
+<div class="panel">
+<div class="box">
+💰 کل فروش<br>
+<span id="totalSales">0</span>
+</div>
+
+<div class="box">
+🧾 تعداد تراکنش<br>
+<span id="countSales">0</span>
+</div>
+
+<div class="box">
+🔥 پرفروش<br>
+<span id="best">-</span>
+</div>
+</div>
+
+<h3>📦 محصولات</h3>
+<div class="grid" id="grid"></div>
+
+<h3>📊 گزارش فروش</h3>
+<div id="history"></div>
+
+</div>
+
+<script>
+const products=[
+{name:"آب بزرگ",price:20000,stock:10},
+{name:"آب کوچک",price:10000,stock:20},
+{name:"انرژی‌زا",price:40000,stock:8},
+{name:"قهوه",price:30000,stock:15},
+{name:"سیب زمینی",price:50000,stock:6}
+];
+
+let user="";
+
+function login(u){
+user=u;
+document.getElementById("login").classList.remove("active");
+document.getElementById("dash").classList.add("active");
+document.getElementById("user").innerText=user;
+render();
+updateDashboard();
+}
+
+function render(){
+let box=document.getElementById("grid");
+box.innerHTML="";
+
+products.forEach((p,i)=>{
+box.innerHTML+=`
+<div class="card">
+<h4>${p.name}</h4>
+<div>💰 ${p.price}</div>
+<div class="small">📦 موجودی: ${p.stock}</div>
+<button onclick="sell(${i})">فروش</button>
+</div>
+`;
+});
+}
+
+function sell(i){
+if(products[i].stock<=0)return alert("ناموجود");
+
+products[i].stock--;
+
+let sales=JSON.parse(localStorage.getItem("sales")||"[]");
+
+sales.push({
+user:user,
+product:products[i].name,
+price:products[i].price,
+time:new Date().toLocaleString()
+});
+
+localStorage.setItem("sales",JSON.stringify(sales));
+
+updateDashboard();
+render();
+}
+
+function updateDashboard(){
+
+let sales=JSON.parse(localStorage.getItem("sales")||"[]");
+
+let total=sales.reduce((a,b)=>a+b.price,0);
+
+document.getElementById("totalSales").innerText=total;
+document.getElementById("countSales").innerText=sales.length;
+
+// پرفروش‌ترین
+let map={};
+sales.forEach(s=>{
+map[s.product]=(map[s.product]||0)+1;
+});
+
+let best="-";
+let max=0;
+
+for(let k in map){
+if(map[k]>max){
+max=map[k];
+best=k;
+}
+}
+
+document.getElementById("best").innerText=best;
+
+// history
+let h=document.getElementById("history");
+h.innerHTML=sales.slice(-10).reverse().map(s=>`
+<div class="card">
+<b>${s.product}</b> - ${s.price} تومان<br>
+<div class="small">${s.user} | ${s.time}</div>
+</div>
+`).join("");
+}
+
+</script>
+
+</body>
+</html>
